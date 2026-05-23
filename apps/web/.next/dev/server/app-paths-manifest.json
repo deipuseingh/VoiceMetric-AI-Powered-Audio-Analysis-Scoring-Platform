@@ -1,0 +1,5 @@
+{
+  "/api/jobs/[id]/route": "app/api/jobs/[id]/route.js",
+  "/api/uploads/route": "app/api/uploads/route.js",
+  "/page": "app/page.js"
+}

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProcessingStatus {
+  UPLOADED
+  TRANSCRIBING
+  ANALYZING
+  SCORING
+  COMPLETED
+  FAILED
+}
+
+model ScorecardConfiguration {
+  id          String   @id @default(cuid())
+  name        String
+  criteria    Json     
+  uploads     Upload[]
+  createdAt   DateTime @default(now())
+}
+
+model Upload {
+  id              String                 @id @default(cuid())
+  filename        String
+  fileUrl         String
+  originalName    String?
+  mimeType        String?
+  statusMessage   String?
+  overallScore    Float?
+  status          ProcessingStatus       @default(UPLOADED)
+  
+  scorecardId     String
+  scorecard       ScorecardConfiguration @relation(fields: [scorecardId], references: [id])
+  
+  transcript      Transcript?
+  analysis        Analysis?
+  scores          Score[]
+  
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+}
+
+model Transcript {
+  id          String   @id @default(cuid())
+  uploadId    String   @unique
+  upload      Upload   @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  content     String   @db.Text
+  segments    Json?
+  provider    String   
+  createdAt   DateTime @default(now())
+}
+
+model Analysis {
+  id          String   @id @default(cuid())
+  uploadId    String   @unique
+  upload      Upload   @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  summary     String   @db.Text
+  keyTopics   Json?
+  sentiment   Json?
+  talkRatio   Json?
+  notableMoments Json?
+  createdAt   DateTime @default(now())
+}
+
+model Score {
+  id          String   @id @default(cuid())
+  uploadId    String
+  upload      Upload   @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  criterion   String   
+  score       Float
+  weight      Float    @default(1)
+  weightedScore Float  @default(0)
+  reasoning   String   @db.Text
+  
+  @@unique([uploadId, criterion]) 
+}
